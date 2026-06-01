@@ -1,0 +1,26 @@
+name: messaging_lab
+description: Standalone Messaging Lab for Thin Trigger Architecture verification.
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.9.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^3.2.1
+  cs_fe_gobilly_flutter:
+    path: "../cs_fe_gobilly_flutter"
+  http: ^1.4.0
+  intl: ^0.20.2
+  king_cache: ^0.0.58
+  fluttertoast: ^9.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
