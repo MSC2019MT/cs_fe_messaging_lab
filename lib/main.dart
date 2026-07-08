@@ -99,6 +99,7 @@ class _MessagingLabScreenState extends ConsumerState<MessagingLabScreen> {
     ),
   };
 
+  /// Initializes the lab with a valid default row, environment preset, and dispatch defaults.
   @override
   void initState() {
     super.initState();
@@ -111,7 +112,9 @@ class _MessagingLabScreenState extends ConsumerState<MessagingLabScreen> {
   List<MessagingEventRow> get filteredRows {
     final term = searchTerm.trim().toLowerCase();
     return rows.where((row) {
-      final matchesTarget = row.consumerOptions.contains(selectedMatrixConsumer);
+      final matchesTarget = row.consumerOptions.contains(
+        selectedMatrixConsumer,
+      );
       final haystack = [
         row.eventId,
         row.producer,
@@ -131,6 +134,7 @@ class _MessagingLabScreenState extends ConsumerState<MessagingLabScreen> {
       .where((row) => row.consumerOptions.contains(selectedMatrixConsumer))
       .toList();
 
+  /// Renders the messaging lab UI and exposes the explicit dispatch controls.
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -343,6 +347,19 @@ class _MessagingLabScreenState extends ConsumerState<MessagingLabScreen> {
                           ),
                         ),
                       ),
+                      OutlinedButton.icon(
+                        onPressed: matrixRunInProgress
+                            ? null
+                            : _selectAndFireEventPing,
+                        icon: const Icon(Icons.network_ping),
+                        label: const Text('SEND EVENT_PING'),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 32,
+                            vertical: 18,
+                          ),
+                        ),
+                      ),
                       ElevatedButton.icon(
                         onPressed: matrixRunInProgress
                             ? null
@@ -499,11 +516,32 @@ class _MessagingLabScreenState extends ConsumerState<MessagingLabScreen> {
     );
   }
 
+  /// Loads the dedicated EVENT_PING catalog row and sends it through the existing dispatch path.
+  Future<void> _selectAndFireEventPing() async {
+    final pingRow = rows.cast<MessagingEventRow?>().firstWhere(
+      (row) => row?.event == 'EVENT_PING',
+      orElse: () => null,
+    );
+    if (pingRow == null) {
+      _status('EVENT_PING is not available in the catalog.');
+      return;
+    }
+
+    setState(() {
+      selectedRow = pingRow;
+      _applyDefaultsFor(pingRow, alignExplicitConsumerWithMatrix: true);
+    });
+
+    await _fireTrigger();
+  }
+
+  /// Applies the default envelope values for the currently selected event row.
   void _applyDefaultsFor(
     MessagingEventRow row, {
     bool alignExplicitConsumerWithMatrix = false,
   }) {
-    selectedConsumer = alignExplicitConsumerWithMatrix &&
+    selectedConsumer =
+        alignExplicitConsumerWithMatrix &&
             row.consumerOptions.contains(selectedMatrixConsumer)
         ? selectedMatrixConsumer
         : row.consumerOptions.first;
@@ -539,10 +577,7 @@ class _MessagingLabScreenState extends ConsumerState<MessagingLabScreen> {
   void _selectEnvironment(String environment) {
     setState(() {
       selectedEnvironment = environment;
-      _applyEnvironmentPreset(
-        environment,
-        forceTenant: environment != 'local',
-      );
+      _applyEnvironmentPreset(environment, forceTenant: environment != 'local');
       _syncResolvedBaseUrl();
     });
   }
@@ -805,6 +840,7 @@ class _MessagingLabScreenState extends ConsumerState<MessagingLabScreen> {
     }
   }
 
+  /// Builds the single explicit dispatch payload used by both manual fire and test shortcuts.
   Map<String, dynamic> _buildPayload({
     required MessagingEventRow row,
     required String consumer,
@@ -821,6 +857,7 @@ class _MessagingLabScreenState extends ConsumerState<MessagingLabScreen> {
       targetInstanceId: targetInstanceId,
     );
     final dispatchEvent = _dispatchEventFor(row, consumer);
+    final eventCode = _eventCodeFor(row, dispatchEvent);
     final payload = <String, dynamic>{
       'sourceApplication': row.producer,
       'sourceInstanceId': sourceInstanceId,
@@ -829,7 +866,7 @@ class _MessagingLabScreenState extends ConsumerState<MessagingLabScreen> {
       'scopeId': scopeId,
       'contentObject': {
         'triggerTag': row.event,
-        'eventCode': dispatchEvent,
+        'eventCode': eventCode,
         'status': _statusValueFor(row, consumer),
         'scopeId': scopeId,
         'objectId': objectId,
@@ -903,7 +940,10 @@ class _MessagingLabScreenState extends ConsumerState<MessagingLabScreen> {
   ) {
     if (consumer == 'RESTAURANT') {
       final channelId = row.producer == 'SAT'
-          ? (const {'PAYMENT_UPDATE', 'KITCHEN_MODULE_UPDATE'}.contains(row.event)
+          ? (const {
+                  'PAYMENT_UPDATE',
+                  'KITCHEN_MODULE_UPDATE',
+                }.contains(row.event)
                 ? 'GLOBAL'
                 : 'RESTAURANT:$scopeId')
           : scopeId;
@@ -911,7 +951,9 @@ class _MessagingLabScreenState extends ConsumerState<MessagingLabScreen> {
     }
     if (consumer == 'KITCHEN_TOOL') {
       final channelId = row.producer == 'SAT'
-          ? (row.event == 'KITCHEN_MODULE_UPDATE' ? 'GLOBAL' : 'RESTAURANT:$scopeId')
+          ? (row.event == 'KITCHEN_MODULE_UPDATE'
+                ? 'GLOBAL'
+                : 'RESTAURANT:$scopeId')
           : scopeId;
       return 'Receive Event App=KITCHEN_TOOL SourceApp=${row.producer} Event=${row.event} ScopeId=$channelId';
     }
@@ -986,7 +1028,9 @@ class _MessagingLabScreenState extends ConsumerState<MessagingLabScreen> {
 
     for (final result in matrixResults) {
       buffer
-        ..writeln('[${result.eventId}] ${result.producer} -> $selectedMatrixConsumer :: ${result.event}')
+        ..writeln(
+          '[${result.eventId}] ${result.producer} -> $selectedMatrixConsumer :: ${result.event}',
+        )
         ..writeln('ScopeId: ${result.scopeId}')
         ..writeln('Dispatch: ${result.statusText}')
         ..writeln('ExpectedChannel: ${result.expectedChannel}')
@@ -1020,7 +1064,9 @@ class _MessagingLabScreenState extends ConsumerState<MessagingLabScreen> {
       downloadProtocolText(protocol, fileName);
       _status('Test protocol download started.');
     } on UnsupportedError {
-      _status('Download is only supported on Flutter web. Use Copy Test Protocol.');
+      _status(
+        'Download is only supported on Flutter web. Use Copy Test Protocol.',
+      );
     } catch (e) {
       _status('Failed to download test protocol: $e');
     }
@@ -1181,6 +1227,14 @@ class _MessagingLabScreenState extends ConsumerState<MessagingLabScreen> {
       default:
         return row.event;
     }
+  }
+
+  /// Returns the dialog message carried inside the payload for events that need a readable message.
+  String _eventCodeFor(MessagingEventRow row, String dispatchEvent) {
+    if (row.event == 'EVENT_PING') {
+      return 'Event Ping received.';
+    }
+    return dispatchEvent;
   }
 
   Object _statusValueFor(MessagingEventRow row, String consumer) {

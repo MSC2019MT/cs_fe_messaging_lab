@@ -97,4 +97,5 @@ Event-Id	Producer	Event	Producer Use Case	Consumer	Consumer Reaction	Status	Comm
 32	SAT	REWARD_UPDATE	SAT changes reward	CUSTOMER	refresh reward data		
 33	SAT	PAYMENT_UPDATE	SAT changes payment settings	CUSTOMER, RESTAURANT, SAT	refresh payment configuration		merged customer + restaurant payment updates
 34	SAT	KITCHEN_MODULE_UPDATE	SAT changes global kitchen module status	RESTAURANT, KITCHEN_TOOL, SAT	refresh global kitchen module state		
+35	RESTAURANT	EVENT_PING	lab ping to verify target listener runtime	RESTAURANT, KITCHEN_TOOL, CUSTOMER, SAT	show ping dialog or trace target listener activity		debug verification event
 ''';
