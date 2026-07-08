@@ -98,4 +98,5 @@ Event-Id	Producer	Event	Producer Use Case	Consumer	Consumer Reaction	Status	Comm
 33	SAT	PAYMENT_UPDATE	SAT changes payment settings	CUSTOMER, RESTAURANT, SAT	refresh payment configuration		merged customer + restaurant payment updates
 34	SAT	KITCHEN_MODULE_UPDATE	SAT changes global kitchen module status	RESTAURANT, KITCHEN_TOOL, SAT	refresh global kitchen module state		
 35	RESTAURANT	EVENT_PING	lab ping to verify target listener runtime	RESTAURANT, KITCHEN_TOOL, CUSTOMER, SAT	show ping dialog or trace target listener activity		debug verification event
+36	RESTAURANT	PRINT_JOB	lab trigger to verify shared printer job execution	RESTAURANT, KITCHEN_TOOL, CUSTOMER, SAT	refresh printer queue and execute pending print jobs where supported		debug verification event
 ''';

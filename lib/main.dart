@@ -360,6 +360,19 @@ class _MessagingLabScreenState extends ConsumerState<MessagingLabScreen> {
                           ),
                         ),
                       ),
+                      OutlinedButton.icon(
+                        onPressed: matrixRunInProgress
+                            ? null
+                            : _selectAndFirePrintJob,
+                        icon: const Icon(Icons.print),
+                        label: const Text('SEND PRINT_JOB'),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 32,
+                            vertical: 18,
+                          ),
+                        ),
+                      ),
                       ElevatedButton.icon(
                         onPressed: matrixRunInProgress
                             ? null
@@ -518,18 +531,37 @@ class _MessagingLabScreenState extends ConsumerState<MessagingLabScreen> {
 
   /// Loads the dedicated EVENT_PING catalog row and sends it through the existing dispatch path.
   Future<void> _selectAndFireEventPing() async {
-    final pingRow = rows.cast<MessagingEventRow?>().firstWhere(
-      (row) => row?.event == 'EVENT_PING',
+    await _selectAndFireCatalogEvent(
+      eventName: 'EVENT_PING',
+      unavailableMessage: 'EVENT_PING is not available in the catalog.',
+    );
+  }
+
+  /// Loads the dedicated PRINT_JOB catalog row and sends it through the existing dispatch path.
+  Future<void> _selectAndFirePrintJob() async {
+    await _selectAndFireCatalogEvent(
+      eventName: 'PRINT_JOB',
+      unavailableMessage: 'PRINT_JOB is not available in the catalog.',
+    );
+  }
+
+  /// Loads one catalog event by name and dispatches it through the standard explicit send path.
+  Future<void> _selectAndFireCatalogEvent({
+    required String eventName,
+    required String unavailableMessage,
+  }) async {
+    final targetRow = rows.cast<MessagingEventRow?>().firstWhere(
+      (row) => row?.event == eventName,
       orElse: () => null,
     );
-    if (pingRow == null) {
-      _status('EVENT_PING is not available in the catalog.');
+    if (targetRow == null) {
+      _status(unavailableMessage);
       return;
     }
 
     setState(() {
-      selectedRow = pingRow;
-      _applyDefaultsFor(pingRow, alignExplicitConsumerWithMatrix: true);
+      selectedRow = targetRow;
+      _applyDefaultsFor(targetRow, alignExplicitConsumerWithMatrix: true);
     });
 
     await _fireTrigger();
